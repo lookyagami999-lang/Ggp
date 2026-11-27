@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+ <html lang="th">
+ <head>
+   <meta charset="UTF-8">
+   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+   <title>📱 จำลองมือถือ — พร้อมใช้งานจริง</title>
+   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+   <style>
+     * {
+       margin: 0;
+       padding: 0;
+       box-sizing: border-box;
+       font-family: 'Noto Sans Thai', sans-serif;
+     }
+     body {
+       background: linear-gradient(135deg, #1e1b4b, #312e81);
+       min-height: 100vh;
+       display: flex;
+       justify-content: center;
+       align-items: center;
+       padding: 20px;
+     }
+     
+     /* ===== กรอบมือถือ ===== */
+     .phone {
+       width: 320px;
+       height: 640px;
+       background: #1f2937;
+       border-radius: 45px;
+       padding: 12px;
+       box-shadow: 
+         0 0 0 6px #111827,
+         0 25px 50px rgba(0,0,0,0.5);
+       position: relative;
+     }
+     .phone-notch {
+       position: absolute;
+       top: 12px;
+       left: 50%;
+       transform: translateX(-50%);
+       width: 120px;
+       height: 28px;
+       background: #111827;
+       border-radius: 0 0 18px 18px;
+       z-index: 10;
+     }
+     .screen {
+       width: 100%;
+       height: 100%;
+       background: #f8fafc;
+       border-radius: 35px;
+       overflow: hidden;
+       position: relative;
+     }
+     
+     /* ===== แถบสถานะ ===== */
+     .status-bar {
+       height: 44px;
+       background: transparent;
+       display: flex;
+       justify-content: space-between;
+       align-items: flex-end;
+       padding: 0 22px 6px;
+       font-size: 13px;
+       font-weight: 600;
+       color: #1f2937;
+       position: relative;
+       z-index: 5;
+     }
+     
+     /* ===== หน้าจอหลัก ===== */
+     .home-screen {
+       padding: 10px 20px;
+       height: calc(100% - 44px - 80px);
+       overflow-y: auto;
+       position: relative;
+       z-index: 1;
+     }
+     .wallpaper {
+       position: absolute;
+       top: 0; left: 0; right: 0; bottom: 0;
+       background: linear-gradient(135deg, #bfdbfe, #ddd6fe);
+       z-index: -1;
+     }
+     .date-time {
+       text-align: center;
+       margin: 20px 0 30px;
+       color: #1e1b4b;
+     }
+     .time { font-size: 48px; font-weight: 700; line-height: 1; }
+     .date { font-size: 15px; margin-top: 6px; opacity: 0.8; }
+     
+     /* ===== แอป ===== */
+     .apps-grid {
+       display: grid;
+       grid-template-columns: repeat(4, 1fr);
+       gap: 20px 12px;
+     }
+     .app {
+       display: flex;
+       flex-direction: column;
+       align-items: center;
+       cursor: pointer;
+     }
+     .app-icon {
+       width: 55px;
+       height: 55px;
+       border-radius: 14px;
+       display: flex;
+       justify-content: center;
+       align-items: center;
+       font-size: 26px;
+       box-shadow: 0 3px 8px rgba(0,0,0,0.15);
+       transition: transform 0.2s;
+     }
+     .app-icon:hover { transform: scale(1.08); }
+     .app-name {
+       font-size: 11px;
+       color: #1f2937;
+       margin-top: 6px;
+       text-shadow: 0 1px 3px rgba(255,255,255,0.8);
+     }
+     
+     /* ===== แถบเมนูด้านล่าง ===== */
+     .dock {
+       position: absolute;
+       bottom: 15px;
+       left: 22px;
+       right: 22px;
+       display: flex;
+       justify-content: space-around;
+       padding: 10px 15px;
+       background: rgba(255,255,255,0.35);
+       backdrop-filter: blur(10px);
+       border-radius: 22px;
+       z-index: 5;
+     }
+     .dock span {
+       font-size: 20px;
+       cursor: pointer;
+     }
+     
+     /* ===== หน้าแอป ===== */
+     .app-screen {
+       position: absolute;
+       top: 0; left: 0; right: 0; bottom: 0;
+       background: #f8fafc;
+       z-index: 20;
+       display: none;
+       flex-direction: column;
+       border-radius: 35px;
+     }
+     .app-header {
+       height: 60px;
+       background: #3b82f6;
+       color: white;
+       display: flex;
+       align-items: center;
+       padding: 0 18px;
+       font-size: 18px;
+       font-weight: 600;
+       border-radius: 35px 35px 0 0;
+     }
+     .back-btn {
+       background: rgba(255,255,255,0.2);
+       border: none;
+       color: white;
+       padding: 6px 12px;
+       border-radius: 8px;
+       margin-right: 12px;
+       cursor: pointer;
+       font-size: 14px;
+     }
+     .app-content {
+       flex: 1;
+       padding: 20px;
+       overflow-y: auto;
+     }
+     .app-content h3 { color: #1e293b; margin-bottom: 15px; }
+     .app-content p { color: #64748b; line-height: 1.7; font-size: 15px; }
+     
+     /* ===== แป้นโทรศัพท์ ===== */
+     .keypad {
+       display: grid;
+       grid-template-columns: repeat(3, 1fr);
+       gap: 12px;
+       max-width: 260px;
+       margin: 0 auto;
+     }
+     .key {
+       width: 70px;
+       height: 70px;
+       border-radius: 50%;
+       border: none;
+       background: #e2e8f0;
+       font-size: 22px;
+       font-weight: 500;
+       cursor: pointer;
+       transition: background 0.2s;
+     }
+     .key:active { background: #94a3b8; }
+     .key .sub { font-size: 9px; color: #64748b; }
+     .call-btn { background: #22c55e; color: white; font-size: 26px; }
+     .call-btn:active { background: #16a34a; }
+     .phone-number {
+       width: 100%;
+       padding: 12px;
+       font-size: 24px;
+       text-align: center;
+       border: none;
+       border-bottom: 2px solid #e2e8f0;
+       margin-bottom: 20px;
+       outline: none;
+       background: transparent;
+     }
+     
+     /* ===== ข้อความแจ้งเตือน ===== */
+     .toast {
+       position: fixed;
+       top: 50%;
+       left: 50%;
+       transform: translate(-50%, -50%);
+       background: rgba(0,0,0,0.8);
+       color: white;
+       padding: 15px 25px;
+       border-radius: 10px;
+       font-size: 14px;
+       z-index: 100;
+       display: none;
+       animation: fadeInOut 2s ease;
+     }
+     @keyframes fadeInOut {
+       0% { opacity: 0; }
+       20% { opacity: 1; }
+       80% { opacity: 1; }
+       100% { opacity: 0; }
+     }
+     .divider {
+       border: none;
+       border-top: 1px solid #e2e8f0;
+       margin: 15px 0;
+     }
+     .status-row {
+       display: flex;
+       align-items: center;
+       gap: 12px;
+       padding: 12px;
+       background: #f1f5f9;
+       border-radius: 10px;
+       margin-bottom: 10px;
+     }
+     .status-icon { font-size: 24px; }
+   </style>
+ </head>
+ <body>
+   <!-- ===== กรอบมือถือ ===== -->
+   <div class="phone">
+     <div class="phone-notch"></div>
+     <div class="screen">
+       
+       <!-- ===== หน้าจอหลัก ===== -->
+       <div id="homeScreen" class="home-screen">
+         <div class="wallpaper"></div>
+         
+         <!-- แถบสถานะ -->
+         <div class="status-bar">
+           <span id="timeDisplay">00:00</span>
+           <span>📶 🔋</span>
+         </div>
+         
+         <!-- วันเวลา -->
+         <div class="date-time">
+           <div class="time" id="bigTime">00:00</div>
+           <div class="date" id="fullDate">วันจันทร์, 1 มกราคม</div>
+         </div>
+         
+         <!-- รายการแอป -->
+         <div class="apps-grid">
+           <div class="app" onclick="openApp('phoneApp')">
+             <div class="app-icon" style="background: linear-gradient(135deg, #22c55e, #16a34a);">📞</div>
+             <div class="app-name">โทรศัพท์</div>
+           </div>
+           <div class="app" onclick="openApp('messageApp')">
+             <div class="app-icon" style="background: linear-gradient(135deg, #3b82f6, #2563eb);">💬</div>
+             <div class="app-name">ข้อความ</div>
+           </div>
+           <div class="app" onclick="openApp('browserApp')">
+             <div class="app-icon" style="background: linear-gradient(135deg, #f59e0b, #d97706);">🌐</div>
+             <div class="app-name">อินเทอร์เน็ต</div>
+           </div>
+           <div class="app" onclick="openApp('cameraApp')">
+             <div class="app-icon" style="background: linear-gradient(135deg, #6366f1, #4f46e5);">📷</div>
+             <div class="app-name">กล้อง</div>
+           </div>
+           
+           <div class="app" onclick="openApp('wifiApp')">
+             <div class="app-icon" style="background: linear-gradient(135deg, #06b6d4, #0891b2);">📡</div>
+             <div class="app-name">สัญญาณ</div>
+           </div>
+           <div class="app" onclick="openApp('settingApp')">
+             <div class="app-icon" style="background: linear-gradient(135deg, #64748b, #475569);">⚙️</div>
+             <div class="app-name">ตั้งค่า</div>
+           </div>
+           <div class="app" onclick="openApp('aboutApp')">
+             <div class="app-icon" style="background: linear-gradient(135deg, #ec4899, #db2777);">ℹ️</div>
+             <div class="app-name">เกี่ยวกับ</div>
+           </div>
+           <div class="app" onclick="showToast('แอปพลิเคชันพร้อมใช้งาน')">
+             <div class="app-icon" style="background: linear-gradient(135deg, #8b5cf6, #7c3aed);">📂</div>
+             <div class="app-name">ไฟล์</div>
+           </div>
+         </div>
+       </div>
+       
+       <!-- แถบเมนูล่าง -->
+       <div class="dock">
+         <span onclick="openApp('phoneApp')">📞</span>
+         <span onclick="openApp('messageApp')">💬</span>
+         <span onclick="goHome()">🏠</span>
+         <span onclick="openApp('browserApp')">🌐</span>
+         <span onclick="openApp('settingApp')">⚙️</span>
+       </div>
+       
+       <!-- ===== หน้าแอป: โทรศัพท์ ===== -->
+       <div id="phoneApp" class="app-screen">
+         <div class="app-header">
+           <button class="back-btn" onclick="closeApp()">◀ กลับ</button>
+           โทรศัพท์
+         </div>
+         <div class="app-content">
+           <input type="text" class="phone-number" id="phoneNum" placeholder="กดหมายเลข" readonly>
+           <div class="keypad">
+             <button class="key" onclick="appendNum('1')">1<br><span class="sub">&nbsp;</span></button>
+             <button class="key" onclick="appendNum('2')">2<br><span class="sub">ABC</span></button>
+             <button class="key" onclick="appendNum('3')">3<br><span class="sub">DEF</span></button>
+             <button class="key" onclick="appendNum('4')">4<br><span class="sub">GHI</span></button>
+             <button class="key" onclick="appendNum('5')">5<br><span class="sub">JKL</span></button>
+             <button class="key" onclick="appendNum('6')">6<br><span class="sub">MNO</span></button>
+             <button class="key" onclick="appendNum('7')">7<br><span class="sub">PQRS</span></button>
+             <button class="key" onclick="appendNum('8')">8<br><span class="sub">TUV</span></button>
+             <button class="key" onclick="appendNum('9')">9<br><span class="sub">WXYZ</span></button>
+             <button class="key" onclick="appendNum('*')">*<br><span class="sub">&nbsp;</span></button>
+             <button class="key" onclick="appendNum('0')">0<br><span class="sub">+</span></button>
+             <button class="key" onclick="appendNum('#')">#<br><span class="sub">&nbsp;</span></button>
+             <button class="key call-btn" style="grid-column:2;" onclick="makeCall()">📞</button>
+             <button class="key" style="background:#fecaca;" onclick="clearNum()">✕</button>
+           </div>
+         </div>
+       </div>
+       
+       <!-- ===== หน้าแอป: ข้อความ ===== -->
+       <div id="messageApp" class="app-screen">
+         <div class="app-header">
+           <button class="back-btn" onclick="closeApp()">◀ กลับ</button>
+           ข้อความ
+         </div>
+         <div class="app-content">
+           <h3>💬 กล่องข้อความ</h3>
+           <div style="background:#eff6ff;padding:12px;border-radius:10px;margin-bottom:10px;">
+             <strong>ระบบ:</strong> ยินดีต้อนรับสู่ระบบจำลองมือถือ
+           </div>
+           <div style="background:#f0fdf4;padding:12px;border-radius:10px;margin-bottom:10px;">
+             <strong>ผู้ใช้:</strong> สวัสดี ทดสอบระบบ
+           </div>
+           <textarea id="msgInput" placeholder="พิมพ์ข้อความ..." style="width:100%;height:80px;border-radius:8px;border:1px solid #ddd;padding:10px;margin-top:10px;resize:none;"></textarea>
+           <button onclick="sendMessage()" style="background:#3b82f6;color:white;border:none;padding:8px 16px;border-radius:6px;margin-top:8px;cursor:pointer;">ส่งข้อความ</button>
+         </div>
+       </div>
+       
+       <!-- ===== หน้าแอป: อินเทอร์เน็ต ===== -->
+       <div id="browserApp" class="app-screen">
+         <div class="app-header">
+           <button class="back-btn" onclick="closeApp()">◀ กลับ</button>
+           อินเทอร์เน็ต
+         </div>
+         <div class="app-content">
+           <h3>🌐 เบราว์เซอร์</h3>
+           <input type="text" placeholder="พิมพ์ที่อยู่เว็บไซต์..." style="width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;margin-bottom:15px;">
+           <hr class="divider">
+           <div class="status-row">
+             <span class="status-icon">📶</span>
+             <div><strong>สถานะ:</strong> เชื่อมต่อ 4G/5G</div>
+           </div>
+           <p style="margin-top:15px;font-size:13px;color:#64748b;">
+             📖 <strong>หลักการทำงาน:</strong><br>
+             1. มือถือส่งสัญญาณ → เสาสัญญาณ<br>
+             2. เสาส่งไปยังศูนย์กลาง<br>
+             3. เชื่อมต่ออินเทอร์เน็ต<br>
+             4. รับข้อมูลกลับมายังเครื่อง
+           </p>
+         </div>
+       </div>
+       
+       <!-- ===== หน้าแอป: กล้อง ===== -->
+       <div id="cameraApp" class="app-screen">
+         <div class="app-header">
+           <button class="back-btn" onclick="closeApp()">◀ กลับ</button>
+           กล้อง
+         </div>
+         <div class="app-content" style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:80%;">
+           <div id="cameraView" style="width:200px;height:200px;background:#1f2937;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:60px;color:white;cursor:pointer;" onclick="takePhoto()">📷</div>
+           <p style="margin-top:20px;color:#64748b;">แตะกล้องเพื่อถ่ายภาพ</p>
+           <div id="photoResult" style="margin-top:15px;font-size:14px;color:#22c55e;display:none;">✅ บันทึกภาพแล้ว!</div>
+         </div>
+       </div>
+       
+       <!-- ===== หน้าแอป: สัญญาณ ===== -->
+       <div id="wifiApp" class="app-screen">
+         <div class="app-header">
+           <button class="back-btn" onclick="closeApp()">◀ กลับ</button>
+           สถานะสัญญาณ
+         </div>
+         <div class="app-content">
+           <h3>📡 ข้อมูลเครือข่าย</h3>
+           <div class="status-row">
+             <span class="status-icon">📶</span>
+             <div><strong>สัญญาณ:</strong> ดีมาก (5G)</div>
+           </div>
+           <div class="status-row">
+             <span class="status-icon">🔋</span>
+             <div><strong>แบตเตอรี่:</strong> 85%</div>
+           </div>
+           <div class="status-row">
+             <span class="status-icon">📍</span>
+             <div><strong>พื้นที่:</strong> ต.ม่วงน้อย อ.ป่าซาง จ.ลำพูน</div>
+           </div>
+           <div class="status-row">
+             <span class="status-icon">🏗️</span>
+             <div><strong>เสาสัญญาณ:</strong> MGN-02 (ระยะ 1.2 กม.)</div>
+           </div>
+         </div>
+       </div>
+       
+       <!-- ===== หน้าแอป: ตั้งค่า ===== -->
+       <div id="settingApp" class="app-screen">
+         <div class="app-header">
+           <button
